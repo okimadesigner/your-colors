@@ -1,17 +1,17 @@
 # Your Colors Figma Plugin
 
-A powerful Figma plugin that automatically scans your design system and creates/updates color styles with a smart 3-level hierarchy structure.
+A powerful Figma plugin that automatically scans your color swatch frame and creates/updates color styles with a smart 3-level hierarchy structure.
 
 ## What does it do?
 
-Have you ever struggled with managing colors in your Figma files? This plugin makes it easy!
+Have you ever struggled with creating muliple batch color styles and manage updates in your Figma files? This plugin makes it easy!
 
 1. **Organize your colors** in a simple 3-level folder structure:
    - **Level 1**: Main container (frame, group, or component)
    - **Level 2**: Color categories (like "Burgundy", "Blue", "Green")
    - **Level 3**: Individual color shades (like "Burg 60", "Burg 70")
 
-2. **Scan automatically**: Select your color system frame and let the plugin scan all colors
+2. **Scan automatically**: Select your color swatch frame and let the plugin scan all colors
 
 3. **Create styles instantly**: The plugin creates Figma paint styles for each color, organized in folders
 
