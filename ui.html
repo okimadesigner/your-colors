@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Your Colors</title>
+  <style>
+    /* Use local system fonts that match Figma's design */
+    
+    :root {
+      --figma-color-bg: #ffffff;
+      --figma-color-bg-secondary: #f7f7f7;
+      --figma-color-bg-tertiary: #e5e5e5;
+      --figma-color-text: #333333;
+      --figma-color-text-secondary: #666666;
+      --figma-color-text-tertiary: #999999;
+      --figma-color-border: #e5e5e5;
+      --figma-color-border-strong: #cccccc;
+      --figma-color-icon: #666666;
+      --figma-color-bg-brand: #0066ff;
+      --figma-color-text-onbrand: #ffffff;
+      --figma-color-bg-success: #0fa958;
+      --figma-color-bg-warning: #ffcc00;
+      --figma-color-bg-danger: #f24822;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--figma-color-text);
+      background: var(--figma-color-bg);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .plugin-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 100vh;
+    }
+
+    .header {
+      padding: 24px 20px;
+      border-bottom: 1px solid var(--figma-color-border);
+      background: var(--figma-color-bg);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, 
+        var(--figma-color-bg-brand) 0%, 
+        var(--figma-color-bg-success) 25%,
+        #ff6b6b 50%,
+        #4ecdc4 75%,
+        var(--figma-color-bg-brand) 100%);
+      opacity: 0.8;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+      color: var(--figma-color-text);
+      letter-spacing: -0.2px;
+      line-height: 1.3;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--figma-color-text-secondary);
+      margin: 0;
+      line-height: 1.5;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0;
+    }
+
+    .progress-info {
+      margin: 16px;
+      padding: 12px;
+      background: var(--figma-color-bg-secondary);
+      border-radius: 6px;
+      font-size: 10px;
+      color: var(--figma-color-text-secondary);
+      text-align: center;
+      display: none;
+    }
+
+    .status-bar {
+      position: sticky;
+      bottom: 0;
+      background: var(--figma-color-bg);
+      border-top: 1px solid var(--figma-color-border);
+      padding: 12px 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 500;
+      z-index: 10;
+      transform: translateY(100%);
+      transition: transform 0.3s ease-in-out;
+    }
+
+    .status-bar.visible {
+      transform: translateY(0);
+    }
+
+    .status-bar.syncing {
+      background: #f0f9ff;
+      color: var(--figma-color-bg-brand);
+      border-top-color: var(--figma-color-bg-brand);
+    }
+
+    .status-bar.success {
+      background: #f0fff4;
+      color: var(--figma-color-bg-success);
+      border-top-color: var(--figma-color-bg-success);
+    }
+
+    .status-loader {
+      width: 16px;
+      height: 16px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .btn.loading {
+      position: relative;
+      pointer-events: none;
+    }
+
+    .btn.loading .btn-text {
+      opacity: 0;
+    }
+
+    .btn.loading::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 16px;
+      height: 16px;
+      margin: -8px 0 0 -8px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    .status-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: currentColor;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .color-list {
+      padding: 0;
+    }
+
+    .color-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--figma-color-border);
+      transition: background-color 0.1s ease;
+    }
+
+    .color-item:hover {
+      background: var(--figma-color-bg-secondary);
+    }
+
+    .color-preview {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--figma-color-border);
+      margin-right: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .color-preview.split {
+      display: flex;
+    }
+
+    .color-preview.split::before {
+      content: '';
+      width: 50%;
+      height: 100%;
+      background: var(--old-color);
+    }
+
+    .color-preview.split::after {
+      content: '';
+      width: 50%;
+      height: 100%;
+      background: var(--new-color);
+    }
+
+
+
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px 8px 16px;
+      border-bottom: 1px solid var(--figma-color-border);
+      background: var(--figma-color-bg-secondary);
+    }
+
+    .category-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--figma-color-text);
+      margin: 0;
+      text-transform: capitalize;
+    }
+
+    .category-count {
+      font-size: 10px;
+      color: var(--figma-color-text-secondary);
+      background: var(--figma-color-bg-tertiary);
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .gradient-label {
+      font-size: 9px;
+      background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #f9ca24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .color-preview.gradient {
+      position: relative;
+    }
+
+    .color-preview.gradient::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 5px;
+      background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .color-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .color-name {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--figma-color-text);
+      margin: 0 0 2px 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .color-hex {
+      font-size: 10px;
+      color: var(--figma-color-text-secondary);
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+      margin: 0;
+    }
+
+    .status-badge {
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-new {
+      background: var(--figma-color-bg-success);
+      color: var(--figma-color-text-onbrand);
+    }
+
+    .status-modified {
+      background: var(--figma-color-bg-warning);
+      color: var(--figma-color-text);
+    }
+
+    .status-unchanged {
+      background: var(--figma-color-bg-tertiary);
+      color: var(--figma-color-text-secondary);
+    }
+
+    .footer {
+      padding: 16px;
+      border-top: 1px solid var(--figma-color-border);
+      background: var(--figma-color-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      height: 32px;
+      min-height: 32px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: var(--figma-color-bg-success);
+      color: var(--figma-color-text-onbrand);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #0c8a4a;
+    }
+
+    .btn-secondary {
+      background: var(--figma-color-bg-tertiary);
+      color: var(--figma-color-text);
+      border: 1px solid var(--figma-color-border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--figma-color-border);
+    }
+
+    .btn:disabled {
+      background: var(--figma-color-bg-tertiary);
+      color: var(--figma-color-text-tertiary);
+      cursor: not-allowed;
+      border-color: var(--figma-color-bg-tertiary);
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    .empty-state::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+      border: 2px dashed var(--figma-color-border);
+      border-radius: 12px;
+      opacity: 0.4;
+    }
+
+    .scan-illustration {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 20px;
+      border-radius: 8px;
+      background: var(--figma-color-bg-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .scan-illustration::before {
+      content: '🎨';
+      font-size: 28px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .empty-state h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+      color: var(--figma-color-text);
+      letter-spacing: -0.1px;
+    }
+
+    .empty-state p {
+      font-size: 11px;
+      margin: 0;
+      line-height: 1.5;
+      color: var(--figma-color-text-secondary);
+      max-width: 240px;
+    }
+
+    .error {
+      margin: 16px;
+      padding: 12px;
+      background: #fff5f5;
+      border: 1px solid #fed7d7;
+      border-radius: 6px;
+      color: #742a2a;
+      font-size: 11px;
+    }
+
+    .success {
+      margin: 16px;
+      padding: 12px;
+      background: #f0fff4;
+      border: 1px solid #9ae6b4;
+      border-radius: 6px;
+      color: #276749;
+      font-size: 11px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--figma-color-text-secondary);
+      font-size: 11px;
+    }
+
+    /* Enhanced Success Screen */
+    .success-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      z-index: 10000;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .success-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 48px 24px;
+    }
+
+    .success-footer {
+      padding: 16px;
+      border-top: 1px solid var(--figma-color-border);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes checkmarkPop {
+      0% {
+        transform: scale(0);
+        opacity: 0;
+      }
+      50% {
+        transform: scale(1.2);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4);
+      }
+      50% {
+        box-shadow: 0 0 0 20px rgba(34, 197, 94, 0);
+      }
+    }
+
+    .success-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--figma-color-bg-success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      font-size: 24px;
+      color: white;
+      font-weight: 500;
+    }
+
+    .success-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--figma-color-text);
+      margin-bottom: 8px;
+      font-family: inherit;
+    }
+
+    .success-message {
+      font-size: 11px;
+      color: var(--figma-color-text-secondary);
+      margin-bottom: 0;
+      line-height: 1.4;
+      font-family: inherit;
+    }
+
+    .success-button {
+      width: 100%;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      height: 32px;
+      min-height: 32px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--figma-color-bg-success);
+      color: var(--figma-color-text-onbrand);
+    }
+
+    .success-button:hover:not(:disabled) {
+      background: #0e8c47;
+    }
+  </style>
+</head>
+<body>
+  <div class="plugin-container">
+    <div class="header">
+      <h1 class="title">Your Colors 🧼 ✨</h1>
+      <p class="subtitle">Who said creating color styles and syncing updates from selected swatch has to be hectic? You play with your colors, and let "Your Colors" handle the rest!</p>
+    </div>
+    
+    <div class="content">
+      <div id="errorContainer"></div>
+      <div id="successContainer"></div>
+      <div id="loadingContainer"></div>
+      <div id="progressInfo" class="progress-info"></div>
+      
+      <div id="emptyState" class="empty-state">
+        <div class="scan-illustration"></div>
+        <h3>Ready to scan?</h3>
+        <p>Select the swatch component in Figma, then click "Scan Selected Frame" to create or update local color styles in the hierarchy.</p>
+      </div>
+      
+      <div id="colorList" class="color-list" style="display: none;"></div>
+    </div>
+    
+    <div id="statusBar" class="status-bar">
+      <div id="statusIcon" class="status-loader"></div>
+      <span id="statusText">Syncing styles...</span>
+    </div>
+    
+    <div id="footer" class="footer">
+      <button id="syncButton" class="btn btn-primary" style="display: none;">Create Local Color Styles</button>
+      <button id="scanButton" class="btn btn-primary">Scan Selected Frame</button>
+    </div>
+  </div>
+
+  <!-- Success Screen - Outside plugin-container -->
+  <div id="successScreen" class="success-screen" style="display: none;">
+    <div class="success-content">
+      <div class="success-icon">✓</div>
+      <div id="successTitle" class="success-title">Success!</div>
+      <div id="successMessage" class="success-message">Your color styles have been created.</div>
+    </div>
+    <div class="success-footer">
+      <button id="successButton" class="success-button">Done</button>
+    </div>
+  </div>
+
+  <script>
+    let currentColorData = [];
+    let hasExistingStyles = false;
+    
+    // UI Elements
+    const scanButton = document.getElementById('scanButton');
+    const syncButton = document.getElementById('syncButton');
+    const colorList = document.getElementById('colorList');
+    const emptyState = document.getElementById('emptyState');
+    const footer = document.getElementById('footer');
+    const errorContainer = document.getElementById('errorContainer');
+    const successContainer = document.getElementById('successContainer');
+    const loadingContainer = document.getElementById('loadingContainer');
+    const progressInfo = document.getElementById('progressInfo');
+    const statusBar = document.getElementById('statusBar');
+    const statusIcon = document.getElementById('statusIcon');
+    const statusText = document.getElementById('statusText');
+    const successScreen = document.getElementById('successScreen');
+    const successTitle = document.getElementById('successTitle');
+    const successMessage = document.getElementById('successMessage');
+    const successButton = document.getElementById('successButton');
+    
+    // Event Listeners
+    console.log('🎨 Your Colors Plugin UI loaded');
+    
+    scanButton.addEventListener('click', () => {
+      console.log('🔍 Scan button clicked');
+      
+      // Immediately hide empty state for smooth transition
+      emptyState.style.display = 'none';
+      
+      parent.postMessage({ pluginMessage: { type: 'scan-colors' } }, '*');
+    });
+    
+    syncButton.addEventListener('click', () => {
+      console.log('🔄 Sync button clicked');
+      
+      // Wrap existing text and show loading state
+      const originalText = syncButton.textContent;
+      syncButton.innerHTML = `<span class="btn-text">${originalText}</span>`;
+      syncButton.classList.add('loading');
+      syncButton.disabled = true;
+      
+      parent.postMessage({ pluginMessage: { 
+        type: 'sync-styles', 
+        colorData: currentColorData 
+      }}, '*');
+    });
+    
+    successButton.addEventListener('click', () => {
+      // Close the plugin
+      parent.postMessage({ pluginMessage: { type: 'close-plugin' } }, '*');
+    });
+    
+    // Message handler
+    window.onmessage = (event) => {
+      console.log('📨 UI received message:', event.data.pluginMessage);
+      const msg = event.data.pluginMessage;
+      
+      // Only hide loading if we're not in sync mode and there's actually loading content
+      if (msg.type !== 'sync-progress' && !syncButton.classList.contains('loading') && loadingContainer.innerHTML.trim() !== '') {
+        hideLoading();
+      }
+      clearMessages();
+      
+      switch (msg.type) {
+        case 'plugin-ready':
+          // Plugin is ready, show initial state
+          break;
+          
+        case 'scan-results':
+          handleScanResults(msg.data);
+          break;
+          
+        case 'sync-complete':
+          // Remove button loading state
+          syncButton.classList.remove('loading');
+          syncButton.disabled = false;
+          
+          // Show success screen with actual count
+          const count = msg.count || currentColorData.length;
+          showSuccessScreen('Success!', `Successfully created ${count} color styles.`);
+          
+          break;
+          
+        case 'error':
+          // Restore button state on error
+          const errorOriginalText = syncButton.getAttribute('data-original-text');
+          if (errorOriginalText) {
+            syncButton.classList.remove('loading');
+            syncButton.textContent = errorOriginalText;
+            syncButton.disabled = false;
+          }
+          
+          showError(msg.message);
+          break;
+      }
+    };
+    
+    function handleScanResults(colorData) {
+      currentColorData = colorData;
+      
+      if (colorData.length === 0) {
+        showEmptyState();
+        return;
+      }
+      
+      // Check if any existing styles were found
+      hasExistingStyles = colorData.some(item => item.status !== 'NEW');
+      
+      // Count different types of changes
+      const newCount = colorData.filter(item => item.status === 'NEW').length;
+      const modifiedCount = colorData.filter(item => item.status === 'MODIFIED').length;
+      const unchangedCount = colorData.filter(item => item.status === 'UNCHANGED').length;
+      const changedItems = colorData.filter(item => item.status === 'NEW' || item.status === 'MODIFIED');
+      
+      // Update button text based on state
+      if (hasExistingStyles) {
+        if (changedItems.length > 0) {
+          // Only update button if it's not currently in loading state
+          if (!syncButton.classList.contains('loading')) {
+            syncButton.textContent = `Update ${changedItems.length} Color Styles`;
+            syncButton.disabled = false;
+          }
+        } else {
+          // Remove loading state and restore original button text
+          syncButton.classList.remove('loading');
+          syncButton.textContent = 'All Styles Up to Date';
+          syncButton.disabled = true;
+        }
+      } else {
+        // Only update button if it's not currently in loading state
+        if (!syncButton.classList.contains('loading')) {
+          syncButton.textContent = `Create ${newCount} Local Color Styles`;
+          syncButton.disabled = false;
+        }
+      }
+      
+      renderColorList(colorData);
+      showFooter();
+    }
+    
+    function renderColorList(colorData) {
+      colorList.innerHTML = '';
+      emptyState.style.display = 'none';
+      colorList.style.display = 'block';
+      
+      // Group colors by category (Level 2)
+      const categorizedData = {};
+      colorData.forEach(item => {
+        if (!categorizedData[item.category]) {
+          categorizedData[item.category] = [];
+        }
+        categorizedData[item.category].push(item);
+      });
+      
+      // Render each category group
+      Object.keys(categorizedData).forEach(categoryName => {
+        // Create category header
+        const categoryHeader = document.createElement('div');
+        categoryHeader.className = 'category-header';
+        categoryHeader.innerHTML = `
+          <h3 class="category-title">${categoryName}</h3>
+          <span class="category-count">${categorizedData[categoryName].length} colors</span>
+        `;
+        colorList.appendChild(categoryHeader);
+        
+        // Render colors in this category
+        categorizedData[categoryName].forEach(item => {
+          const colorItem = document.createElement('div');
+          colorItem.className = 'color-item';
+          
+          const preview = document.createElement('div');
+          preview.className = 'color-preview';
+          
+          if (item.status === 'MODIFIED' && item.hexOld) {
+            preview.classList.add('split');
+            if (item.fillType === 'GRADIENT' && item.gradientString) {
+              preview.style.setProperty('--old-color', item.hexOld);
+              preview.style.setProperty('--new-color', item.gradientString);
+              preview.classList.add('gradient-split');
+            } else {
+              preview.style.setProperty('--old-color', item.hexOld);
+              preview.style.setProperty('--new-color', item.hexNew);
+            }
+          } else {
+            if (item.fillType === 'GRADIENT' && item.gradientString) {
+              preview.style.background = item.gradientString;
+              preview.classList.add('gradient');
+            } else {
+              preview.style.backgroundColor = item.hexNew;
+            }
+          }
+          
+          const info = document.createElement('div');
+          info.className = 'color-info';
+          
+          const name = document.createElement('p');
+          name.className = 'color-name';
+          // Show only the color name part (after the slash)
+          const colorNameOnly = item.name.split('/')[1] || item.name;
+          name.textContent = colorNameOnly;
+          
+          const hex = document.createElement('p');
+          hex.className = 'color-hex';
+          if (item.fillType === 'GRADIENT') {
+            hex.innerHTML = '<span class="gradient-label">GRADIENT</span>';
+          } else if (item.status === 'MODIFIED' && item.hexOld) {
+            hex.textContent = `${item.hexOld} → ${item.hexNew}`;
+          } else {
+            hex.textContent = item.hexNew;
+          }
+          
+          const badge = document.createElement('div');
+          badge.className = `status-badge status-${item.status.toLowerCase()}`;
+          badge.textContent = item.status;
+          
+          info.appendChild(name);
+          info.appendChild(hex);
+          
+          colorItem.appendChild(preview);
+          colorItem.appendChild(info);
+          colorItem.appendChild(badge);
+          
+          colorList.appendChild(colorItem);
+        });
+      });
+    }
+    
+    function showEmptyState() {
+      colorList.style.display = 'none';
+      emptyState.style.display = 'block';
+      syncButton.style.display = 'none';
+      scanButton.style.display = 'block';
+      footer.style.display = 'flex';
+      emptyState.innerHTML = `
+        <h3>No colors found</h3>
+        <p>No frames with solid colors were found in the selected hierarchy. Make sure you've selected a frame that contains colored frames.</p>
+      `;
+    }
+    
+
+    
+    function showProgress(current, total) {
+      progressInfo.innerHTML = `Creating color styles: ${current} of ${total} completed`;
+      progressInfo.style.display = 'block';
+      
+      // Update sticky status bar
+      statusText.textContent = `Creating color styles: ${current} of ${total} completed`;
+      showSyncingStatus();
+    }
+    
+    function hideProgress() {
+      progressInfo.style.display = 'none';
+    }
+    
+    function showSyncingStatus() {
+      statusBar.className = 'status-bar syncing visible';
+      statusBar.style.display = 'flex';
+      statusIcon.className = 'status-loader';
+      statusText.textContent = 'Syncing styles...';
+    }
+    
+    function showSuccessStatus(message) {
+      statusBar.className = 'status-bar success visible';
+      statusIcon.className = 'status-icon';
+      statusIcon.innerHTML = '✓';
+      statusText.textContent = message;
+      
+      // Auto-hide after 4 seconds
+      setTimeout(() => {
+        hideStatusBar();
+      }, 4000);
+    }
+    
+    function hideStatusBar() {
+      statusBar.classList.remove('visible');
+      setTimeout(() => {
+        statusBar.style.display = 'none';
+      }, 300);
+    }
+    
+    function showSuccessScreen(title, message) {
+      successTitle.textContent = title;
+      successMessage.textContent = message;
+      successScreen.style.display = 'flex';
+      // Hide everything else to ensure clean full-screen experience
+      document.querySelector('.plugin-container').style.display = 'none';
+    }
+    
+    function hideSuccessScreen() {
+      successScreen.style.display = 'none';
+      // Show main container again
+      document.querySelector('.plugin-container').style.display = 'flex';
+    }
+    
+    function showFooter() {
+      footer.style.display = 'flex';
+      syncButton.style.display = 'block';
+      scanButton.style.display = 'none'; // Hide scan button when sync button is visible
+      syncButton.className = 'btn btn-primary';
+    }
+    
+    function showLoading(message) {
+      loadingContainer.innerHTML = `<div class="loading">${message}</div>`;
+      scanButton.disabled = true;
+      syncButton.disabled = true;
+    }
+    
+    function hideLoading() {
+      loadingContainer.innerHTML = '';
+      scanButton.disabled = false;
+      syncButton.disabled = false;
+    }
+    
+    function showError(message) {
+      errorContainer.innerHTML = `<div class="error">${message}</div>`;
+    }
+    
+    function showSuccess(message) {
+      successContainer.innerHTML = `<div class="success">${message}</div>`;
+    }
+    
+    function clearMessages() {
+      errorContainer.innerHTML = '';
+      successContainer.innerHTML = '';
+    }
+  </script>
+</body>
+</html>
